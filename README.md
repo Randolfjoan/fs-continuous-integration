@@ -17,3 +17,7 @@ Start by running `npm install` inside the project folder
 ## Deployed app
 
 Render: https://fs-continuous-integration.onrender.com
+
+## Continuous integration
+
+This project runs lint, unit tests, build and Playwright e2e tests in GitHub Actions on every push and pull request.
