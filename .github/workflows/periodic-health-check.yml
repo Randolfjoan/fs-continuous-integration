@@ -1,0 +1,23 @@
+name: Periodic health check
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL to check (defaults to the deployed app /health endpoint)
+        required: false
+        default: https://fs-continuous-integration.onrender.com/health
+  schedule:
+    # Once per day: keep the ping frequency low to not consume free Render hours.
+    - cron: '0 0 * * *'
+
+jobs:
+  health_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the deployed service URL
+        uses: jtalk/url-health-check-action@v5
+        with:
+          url: ${{ inputs.url || 'https://fs-continuous-integration.onrender.com/health' }}
+          max-attempts: 5
+          retry-delay: 15s
