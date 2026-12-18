@@ -25,3 +25,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run e2e tests
         run: npm run test:e2e
+
+  deploy:
+    needs: simple_deployment_pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger deployment
+        run: curl ${{ secrets.RENDER_DEPLOY_HOOK }}
