@@ -82,3 +82,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BUMP: patch
+
+  notify_success:
+    needs: [deploy]
+    if: ${{ success() && github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord about deployment
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          status: success
+          title: "Deployment Successful!"
+          description: |
+            **Deployment Details**
+            Commit: `${{ github.sha }}`
+            Message: ${{ github.event.head_commit.message }}
+            Author: ${{ github.event.head_commit.author.name }}
+            [View commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }})
+
+  notify_failure:
+    needs: [lint, test, build, e2e, deploy, tag_release]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find failed jobs
+        id: failed
+        run: |
+          echo "jobs=$(echo '${{ toJSON(needs) }}' | jq -r 'to_entries | map(select(.value.result == "failure")) | map(.key) | join(", ")')" >> "$GITHUB_OUTPUT"
+      - name: Notify Discord about failure
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          status: failure
+          title: "Build Failed!"
+          description: |
+            **Failure Details**
+            Repository: ${{ github.repository }}
+            Branch: ${{ github.ref_name }}
+            Commit: ${{ github.sha }}
+            Message: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+            Author: ${{ github.event.head_commit.author.name || github.event.pull_request.user.login }}
+            Failed job(s): ${{ steps.failed.outputs.jobs }}
+            [View commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }}) | [View workflow run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
