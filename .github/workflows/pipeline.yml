@@ -8,52 +8,63 @@ on:
     branches: [main]
     types: [opened, synchronize]
 
+permissions:
+  contents: read
+
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: 'npm'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Check style
         run: npm run eslint
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: 'npm'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Run tests
         run: npm test
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: 'npm'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Build
         run: npm run build
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: 'npm'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Build
         run: npm run build
       - name: Install Playwright browsers
@@ -63,16 +74,27 @@ jobs:
 
   deploy:
     needs: [lint, test, build, e2e]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Trigger deployment
         if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
-        run: curl ${{ secrets.RENDER_DEPLOY_HOOK }}
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK is not configured" >&2
+            exit 1
+          fi
+          curl -fsS -o /dev/null --max-time 30 "$RENDER_DEPLOY_HOOK"
 
   tag_release:
     needs: [deploy]
     if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -86,7 +108,8 @@ jobs:
   notify_success:
     needs: [deploy]
     if: ${{ success() && github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Notify Discord about deployment
         uses: sarisia/actions-status-discord@v1
@@ -104,12 +127,15 @@ jobs:
   notify_failure:
     needs: [lint, test, build, e2e, deploy, tag_release]
     if: ${{ failure() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Find failed jobs
         id: failed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          echo "jobs=$(echo '${{ toJSON(needs) }}' | jq -r 'to_entries | map(select(.value.result == "failure")) | map(.key) | join(", ")')" >> "$GITHUB_OUTPUT"
+          echo "jobs=$(jq -r 'to_entries | map(select(.value.result == "failure")) | map(.key) | join(", ")' <<< "$NEEDS_JSON")" >> "$GITHUB_OUTPUT"
       - name: Notify Discord about failure
         uses: sarisia/actions-status-discord@v1
         with:

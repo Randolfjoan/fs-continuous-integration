@@ -1,18 +1,31 @@
 # Full Stack open CI/CD
 
-This repository is used for the CI/CD module of the Full stack open course
+This repository is used for the CI/CD module of the Full Stack Open course (Part 11).
 
-Fork the repository to complete course exercises
+Fork the repository to complete course exercises.
 
-## Commands
+## Local development & scripts
 
-Start by running `npm install` inside the project folder
+Install dependencies cleanly from the lockfile:
 
-`npm start` to run the webpack dev server
-`npm test` to run tests
-`npm run eslint` to run eslint
-`npm run build` to make a production build
-`npm run start-prod` to run your production build
+```bash
+npm ci
+```
+
+Available scripts:
+
+- `npm start` — run the webpack dev server in development mode
+- `npm test` — run the Jest unit and component test suite
+- `npm run eslint` — run ESLint across `.js` and `.jsx` files
+- `npm run build` — create the production bundle in `dist/`
+- `npm run start-prod` — start the Express server (`app.js`) serving `dist/` on `PORT` (default `5000`)
+- `npm run test:e2e` — run Playwright end-to-end tests against `npm run start-prod`
+
+> Note for Windows environments: if network calls prefer IPv6 unexpectedly, run npm/node commands with `NODE_OPTIONS=--dns-result-order=ipv4first`.
+
+### Health endpoint
+
+- `GET /health` returns `200 OK` with body `ok`.
 
 ## Deployed app
 
@@ -25,6 +38,8 @@ Part 11 is here: https://github.com/Randolfjoan/fs-own-pipeline
 
 ## Continuous integration
 
-This project runs lint, unit tests, build and Playwright e2e tests in GitHub Actions on every push and pull request.
+This project runs lint, unit tests, build and Playwright e2e tests in GitHub Actions (`Deployment pipeline`) on every push and pull request to `main`, plus a daily `Periodic health check` against the deployed `/health` endpoint.
+
+- Include `#skip` in a commit message to skip deployment and release tagging on push to `main`.
 
 Skip test: this merge should not trigger a deployment or a new tag.

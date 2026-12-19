@@ -131,4 +131,55 @@ describe('<PokemonPage />', () => {
     expect(screen.queryByText('Previous')).toBeNull()
     expect(screen.queryByText('Next')).toBeNull()
   })
+
+  it('should render error message when request fails', async () => {
+    axiosMock.get.mockRejectedValueOnce(new Error('Failed to load pokemon'))
+
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={['/pokemon/eevee']}>
+          <PokemonPage />
+        </MemoryRouter>,
+      )
+    })
+
+    expect(screen.getByTestId('error')).toHaveTextContent('Failed to load pokemon')
+  })
+
+  it('should format multi-dash names and distinguish normal vs hidden abilities', async () => {
+    axiosMock.get.mockResolvedValueOnce({
+      data: {
+        ...pokemonList,
+        abilities: [
+          {
+            ability: { name: 'compound-eyes-extra', url: 'https://pokeapi.co/api/v2/ability/1/' },
+            is_hidden: false,
+            slot: 1
+          },
+          {
+            ability: { name: 'run-away', url: 'https://pokeapi.co/api/v2/ability/2/' },
+            is_hidden: true,
+            slot: 2
+          }
+        ],
+        stats: [
+          { base_stat: 65, stat: { name: 'special-attack' } }
+        ]
+      }
+    })
+
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={['/pokemon/eevee']}>
+          <PokemonPage />
+        </MemoryRouter>,
+      )
+    })
+
+    expect(screen.getByText('compound eyes extra')).toBeVisible()
+    expect(screen.getByText('run away')).toBeVisible()
+    expect(screen.getByText('Ability')).toBeVisible()
+    expect(screen.getByText('Hidden ability')).toBeVisible()
+    expect(screen.getByText('special attack')).toBeVisible()
+  })
 })
