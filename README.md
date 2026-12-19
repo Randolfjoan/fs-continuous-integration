@@ -18,6 +18,11 @@ Start by running `npm install` inside the project folder
 
 Render: https://fs-continuous-integration.onrender.com
 
+## Exercise repository (Part 11, exercises 21-22)
+
+The CI/CD pipeline built for the phonebook app as the exercise repository of
+Part 11 is here: https://github.com/Randolfjoan/fs-own-pipeline
+
 ## Continuous integration
 
 This project runs lint, unit tests, build and Playwright e2e tests in GitHub Actions on every push and pull request.
