@@ -5,6 +5,11 @@ module.exports = {
     'jest/globals': true,
     'node': true
   },
+  'settings': {
+    'react': {
+      'version': 'detect'
+    }
+  },
   'extends': [
     'eslint:recommended',
     'plugin:react/recommended'
@@ -13,7 +18,7 @@ module.exports = {
     'ecmaFeatures': {
       'jsx': true
     },
-    'ecmaVersion': 2018,
+    'ecmaVersion': 2020,
     'sourceType': 'module'
   },
   'plugins': [
@@ -24,10 +29,8 @@ module.exports = {
       'error',
       2
     ],
-    'linebreak-style': [
-      'error',
-      'unix'
-    ],
+    // Allow LF (CI/Linux) and CRLF (Windows autocrlf) checkouts
+    'linebreak-style': 'off',
     'quotes': [
       'error',
       'single'
